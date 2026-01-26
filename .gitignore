@@ -1,0 +1,7 @@
+__pycache__/
+.env
+.vscode/
+*.csv
+*.xlsx
+*.ipynb_checkpoints/
+
