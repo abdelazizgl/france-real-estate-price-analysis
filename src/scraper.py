@@ -17,6 +17,10 @@ class DVFChoice:
     department: str  # e.g. "75", "33", "2A" (if present)
     url: str
 
+    @property
+    def source_index_url(self) -> str:
+        return self.url.rsplit("/", 1)[0] + "/"
+
 def _get_html(url: str, timeout: int = 30) -> BeautifulSoup:
     r = requests.get(url, timeout=timeout, headers={"User-Agent": "Mozilla/5.0"})
     r.raise_for_status()
@@ -31,8 +35,10 @@ def list_years() -> List[str]:
     years = []
     for a in soup.find_all("a", href=True):
         href = a["href"].strip()
-        if href.endswith("/") and href[:-1].isdigit():
-            years.append(href[:-1])
+        # links can be relative ("2025/") or absolute ("/geo-dvf/latest/csv/2025/")
+        name = href.rstrip("/").split("/")[-1]
+        if href.endswith("/") and name.isdigit():
+            years.append(name)
     years = sorted(set(years))
     if not years:
         raise RuntimeError("No year directories found. The index format may have changed.")
@@ -51,8 +57,9 @@ def list_departments(year: str) -> List[DVFChoice]:
     for a in soup.find_all("a", href=True):
         href = a["href"].strip()
         if href.endswith(".csv.gz"):
-            dept = href.replace(".csv.gz", "")
-            url = base + href
+            filename = href.split("/")[-1]
+            dept = filename.replace(".csv.gz", "")
+            url = base + filename
             choices.append(DVFChoice(year=year, department=dept, url=url))
 
     choices.sort(key=lambda x: x.department)
